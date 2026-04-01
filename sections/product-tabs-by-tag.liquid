@@ -95,20 +95,49 @@
                     <li class="ptbt-slide">
                       <a href="{{ product.url }}" class="ptbt-card" aria-label="{{ product.title | escape }}">
                         <div class="ptbt-card__media">
-                          {%- if product.featured_media -%}
-                            {{-
-                              product.featured_media
-                              | image_url: width: 600
-                              | image_tag:
-                                loading: 'lazy',
-                                class: 'ptbt-card__image',
-                                widths: '200,300,400,500,600',
-                                sizes: '(min-width: 750px) calc((100cqw - 80px) / var(--ptbt-columns, 4)), calc((100cqw - 16px) / var(--ptbt-mob-columns, 2))',
-                                alt: product.featured_media.alt | escape
-                            -}}
-                          {%- else -%}
-                            {{- 'product-1' | placeholder_svg_tag: 'ptbt-card__placeholder-svg' -}}
+
+                          {%- comment -%} ── All product images as a scroll-snap gallery ── {%- endcomment -%}
+                          <div class="ptbt-gallery">
+                            {%- if product.images.size > 0 -%}
+                              {%- for image in product.images limit: 6 -%}
+                                <div class="ptbt-gallery__slide">
+                                  {{-
+                                    image
+                                    | image_url: width: 600
+                                    | image_tag:
+                                      loading: 'lazy',
+                                      class: 'ptbt-card__image',
+                                      widths: '200,300,400,500,600',
+                                      sizes: '(min-width: 750px) calc((100cqw - 80px) / var(--ptbt-columns, 4)), calc((100cqw - 16px) / var(--ptbt-mob-columns, 2))',
+                                      alt: image.alt | default: product.title | escape
+                                  -}}
+                                </div>
+                              {%- endfor -%}
+                            {%- else -%}
+                              <div class="ptbt-gallery__slide">
+                                {{- 'product-1' | placeholder_svg_tag: 'ptbt-card__placeholder-svg' -}}
+                              </div>
+                            {%- endif -%}
+                          </div>
+
+                          {%- if product.images.size > 1 -%}
+                            <button class="ptbt-gallery__btn ptbt-gallery__btn--prev" aria-label="Previous image" tabindex="-1">
+                              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true" focusable="false">
+                                <path d="M9 11L5 7L9 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                              </svg>
+                            </button>
+                            <button class="ptbt-gallery__btn ptbt-gallery__btn--next" aria-label="Next image" tabindex="-1">
+                              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true" focusable="false">
+                                <path d="M5 3L9 7L5 11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                              </svg>
+                            </button>
+                            <div class="ptbt-gallery__dots" aria-hidden="true">
+                              {%- for image in product.images limit: 6 -%}
+                                <span class="ptbt-gallery__dot{% if forloop.first %} is-active{% endif %}"></span>
+                              {%- endfor -%}
+                            </div>
                           {%- endif -%}
+
                         </div>
                         <div class="ptbt-card__info">
                           <p class="ptbt-card__title">{{- product.title | escape -}}</p>
