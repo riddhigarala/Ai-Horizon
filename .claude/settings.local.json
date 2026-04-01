@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(ls -la /f/Riddhi/Ai-Horizon/assets/*.js)",
+      "Bash(ls /f/Riddhi/Ai-Horizon/assets/*.js)"
+    ]
+  }
+}

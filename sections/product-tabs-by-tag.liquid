@@ -1,0 +1,719 @@
+
+{%- liquid
+  assign collection   = section.settings.collection
+  assign max_products = section.settings.max_products | default: 50
+  assign columns      = section.settings.columns | default: 4
+  assign mob_columns  = section.settings.mobile_columns | default: '2'
+-%}
+
+<div class="section-background color-{{ section.settings.color_scheme }}"></div>
+
+<div
+  class="
+    ptbt-section
+    section
+    section--{{ section.settings.section_width }}
+    color-{{ section.settings.color_scheme }}
+    spacing-style
+  "
+  style="{% render 'spacing-style', settings: section.settings %}"
+>
+
+  {%- if section.settings.heading != blank -%}
+    <h2 class="ptbt-section__heading">{{ section.settings.heading | escape }}</h2>
+  {%- endif -%}
+
+  {%- if section.blocks.size == 0 -%}
+    <p class="ptbt-section__notice">Add &ldquo;Tag Tab&rdquo; blocks in the theme editor to create tabs.</p>
+  {%- elsif collection == blank -%}
+    <p class="ptbt-section__notice">Select a collection in the section settings.</p>
+  {%- else -%}
+
+    {%- paginate collection.products by max_products -%}
+
+    <product-tabs-by-tag
+      class="ptbt-wrapper"
+      style="--ptbt-columns:{{ columns }};--ptbt-mob-columns:{{ mob_columns }};"
+    >
+
+      {%- comment -%}━━ TAB NAVIGATION ━━{%- endcomment -%}
+      <div class="ptbt-nav" role="tablist" aria-label="{{ collection.title | escape }} tabs">
+        {%- for block in section.blocks -%}
+          {%- assign raw_tag   = block.settings.tag | strip -%}
+          {%- assign tag_h     = raw_tag | handleize -%}
+          {%- assign tab_label = block.settings.label | default: raw_tag | capitalize -%}
+          {%- assign tab_id    = 'ptbt-tab-'   | append: tag_h | append: '-' | append: section.id -%}
+          {%- assign panel_id  = 'ptbt-panel-' | append: tag_h | append: '-' | append: section.id -%}
+          <button
+            class="ptbt-nav__btn{% if forloop.first %} is-active{% endif %}"
+            role="tab"
+            id="{{ tab_id }}"
+            aria-controls="{{ panel_id }}"
+            aria-selected="{% if forloop.first %}true{% else %}false{% endif %}"
+            tabindex="{% if forloop.first %}0{% else %}-1{% endif %}"
+            {{ block.shopify_attributes }}
+          >{{- tab_label | escape -}}</button>
+        {%- endfor -%}
+      </div>
+
+      {%- comment -%}━━ TAB PANELS ━━{%- endcomment -%}
+      {%- for block in section.blocks -%}
+        {%- assign raw_tag  = block.settings.tag | strip -%}
+        {%- assign tag_h    = raw_tag | handleize -%}
+        {%- assign tab_id   = 'ptbt-tab-'   | append: tag_h | append: '-' | append: section.id -%}
+        {%- assign panel_id = 'ptbt-panel-' | append: tag_h | append: '-' | append: section.id -%}
+        {%- assign max_tab  = block.settings.max_per_tab | default: 8 -%}
+
+        <div
+          class="ptbt-panel{% if forloop.first %} is-active{% endif %}"
+          role="tabpanel"
+          id="{{ panel_id }}"
+          aria-labelledby="{{ tab_id }}"
+          {% unless forloop.first %}hidden{% endunless %}
+        >
+          {%- if raw_tag == blank -%}
+            <p class="ptbt-panel__notice">Set a tag name in this block&rsquo;s settings.</p>
+          {%- else -%}
+
+            {%- comment -%} Slider wrapper — desktop slider / mobile grid {%- endcomment -%}
+            <div class="ptbt-slider-wrap">
+
+              {%- comment -%} Prev arrow {%- endcomment -%}
+              <button class="ptbt-arrow ptbt-arrow--prev" aria-label="Previous products" hidden>
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false">
+                  <path d="M12.5 15L7.5 10L12.5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+
+              {%- comment -%} Slider / grid list {%- endcomment -%}
+              <ul class="ptbt-slider" role="list">
+                {%- assign found = 0 -%}
+                {%- for product in collection.products -%}
+                  {%- if found >= max_tab -%}{%- break -%}{%- endif -%}
+                  {%- if product.tags contains raw_tag -%}
+                    {%- assign found = found | plus: 1 -%}
+                    <li class="ptbt-slide">
+                      <a href="{{ product.url }}" class="ptbt-card" aria-label="{{ product.title | escape }}">
+                        <div class="ptbt-card__media">
+                          {%- if product.featured_media -%}
+                            {{-
+                              product.featured_media
+                              | image_url: width: 600
+                              | image_tag:
+                                loading: 'lazy',
+                                class: 'ptbt-card__image',
+                                widths: '200,300,400,500,600',
+                                sizes: '(min-width: 750px) calc((100cqw - 80px) / var(--ptbt-columns, 4)), calc((100cqw - 16px) / var(--ptbt-mob-columns, 2))',
+                                alt: product.featured_media.alt | escape
+                            -}}
+                          {%- else -%}
+                            {{- 'product-1' | placeholder_svg_tag: 'ptbt-card__placeholder-svg' -}}
+                          {%- endif -%}
+                        </div>
+                        <div class="ptbt-card__info">
+                          <p class="ptbt-card__title">{{- product.title | escape -}}</p>
+                          <p class="ptbt-card__price">
+                            {%- if product.compare_at_price > product.price -%}
+                              <s class="ptbt-card__compare">{{- product.compare_at_price | money -}}</s>
+                              <span class="ptbt-card__sale">{{- product.price | money -}}</span>
+                            {%- else -%}
+                              {{- product.price | money -}}
+                            {%- endif -%}
+                          </p>
+                        </div>
+                      </a>
+                    </li>
+                  {%- endif -%}
+                {%- endfor -%}
+
+                {%- if found == 0 -%}
+                  <li class="ptbt-slide ptbt-slide--empty">
+                    No products found with tag &ldquo;{{ raw_tag | escape }}&rdquo;.
+                  </li>
+                {%- endif -%}
+              </ul>
+
+              {%- comment -%} Next arrow {%- endcomment -%}
+              <button class="ptbt-arrow ptbt-arrow--next" aria-label="Next products">
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false">
+                  <path d="M7.5 5L12.5 10L7.5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+
+              {%- comment -%} Custom scrollbar (desktop only) {%- endcomment -%}
+              <div class="ptbt-scrollbar" aria-hidden="true">
+                <div class="ptbt-scrollbar__thumb"></div>
+              </div>
+
+            </div>
+          {%- endif -%}
+        </div>
+      {%- endfor -%}
+
+    </product-tabs-by-tag>
+
+    {%- endpaginate -%}
+  {%- endif -%}
+</div>
+
+{% stylesheet %}
+  /* ── Section ── */
+  .ptbt-section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-lg, 28px);
+  }
+
+  .ptbt-section__heading {
+    margin: 0;
+    text-align: center;
+  }
+
+  .ptbt-section__notice,
+  .ptbt-panel__notice {
+    text-align: center;
+    color: var(--color-foreground-muted, #888);
+    padding-block: 40px;
+  }
+
+  .ptbt-wrapper { display: block; }
+
+  /* ── Tab nav ── */
+  .ptbt-nav {
+    display: flex;
+    flex-wrap: wrap;
+    border-bottom: 2px solid var(--color-border, rgba(var(--color-foreground-rgb), 0.15));
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .ptbt-nav::-webkit-scrollbar { display: none; }
+
+  .ptbt-nav__btn {
+    position: relative;
+    padding: 12px 20px;
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -2px;
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.95rem;
+    color: var(--color-foreground-muted, currentColor);
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: color 0.2s ease, border-color 0.2s ease;
+  }
+  .ptbt-nav__btn:hover { color: var(--color-foreground); }
+  .ptbt-nav__btn.is-active {
+    color: var(--color-foreground);
+    border-bottom-color: var(--color-foreground);
+    font-weight: 600;
+  }
+
+  /* ── Tab panels ── */
+  .ptbt-panel {
+    display: block;
+    animation: ptbt-reveal 0.22s ease both;
+  }
+  .ptbt-panel[hidden] { display: none; animation: none; }
+
+  @keyframes ptbt-reveal {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── Slider wrapper ── */
+  .ptbt-slider-wrap {
+    position: relative;
+  }
+
+  /* ━━ MOBILE — grid ━━ */
+  .ptbt-slider {
+    display: grid;
+    grid-template-columns: repeat(var(--ptbt-mob-columns, 2), 1fr);
+    gap: 16px 12px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* ━━ DESKTOP — horizontal slider ━━ */
+  @media screen and (min-width: 750px) {
+    .ptbt-slider {
+      display: flex;
+      flex-wrap: nowrap;
+      overflow-x: scroll;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      scrollbar-width: none;
+      gap: 16px;
+      padding-bottom: 28px; /* room for scrollbar */
+      cursor: grab;
+      user-select: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    .ptbt-slider::-webkit-scrollbar { display: none; }
+    .ptbt-slider.ptbt--dragging {
+      cursor: grabbing;
+      scroll-behavior: auto; /* disable smooth during drag */
+    }
+    .ptbt-slider.ptbt--dragging .ptbt-card { pointer-events: none; }
+
+    .ptbt-slide {
+      flex: 0 0 calc(
+        (100% - (var(--ptbt-columns, 4) - 1) * 16px) / var(--ptbt-columns, 4)
+      );
+      scroll-snap-align: start;
+    }
+
+    /* ── Arrows ── */
+    .ptbt-arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: absolute;
+      top: 50%;
+      translate: 0 calc(-50% - 14px); /* offset for scrollbar space */
+      z-index: 2;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1.5px solid var(--color-border, rgba(var(--color-foreground-rgb), 0.2));
+      background: var(--color-background);
+      color: var(--color-foreground);
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease, opacity 0.2s ease;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+    .ptbt-arrow:hover {
+      background: var(--color-foreground);
+      color: var(--color-background);
+    }
+    .ptbt-arrow[hidden] { display: none; }
+
+    .ptbt-arrow--prev { left: -20px; }
+    .ptbt-arrow--next { right: -20px; }
+
+    /* ── Custom scrollbar ── */
+    .ptbt-scrollbar {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 4px;
+      background: var(--color-border, rgba(var(--color-foreground-rgb), 0.12));
+      border-radius: 99px;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .ptbt-scrollbar__thumb {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      min-width: 40px;
+      background: var(--color-foreground);
+      border-radius: 99px;
+      transition: background 0.2s ease;
+      will-change: transform, width;
+    }
+
+    .ptbt-scrollbar:hover .ptbt-scrollbar__thumb {
+      background: var(--color-foreground);
+    }
+  }
+
+  /* Hide arrows on mobile */
+  @media screen and (max-width: 749px) {
+    .ptbt-arrow,
+    .ptbt-scrollbar { display: none; }
+  }
+
+  /* ── Product card ── */
+  .ptbt-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    text-decoration: none;
+    color: inherit;
+  }
+
+  .ptbt-card__media {
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+    background-color: var(--color-background-secondary, #f4f4f4);
+    border-radius: var(--radius-sm, 4px);
+  }
+
+  .ptbt-card__image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.35s ease;
+  }
+  .ptbt-card:hover .ptbt-card__image { transform: scale(1.05); }
+
+  .ptbt-card__placeholder-svg {
+    width: 100%;
+    height: 100%;
+    fill: var(--color-foreground-muted, #ccc);
+    display: block;
+  }
+
+  .ptbt-card__info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .ptbt-card__title {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.4;
+    color: var(--color-foreground);
+  }
+  .ptbt-card:hover .ptbt-card__title { text-decoration: underline; }
+
+  .ptbt-card__price {
+    margin: 0;
+    font-size: 0.875rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .ptbt-card__compare {
+    color: var(--color-foreground-muted, #999);
+    font-size: 0.8rem;
+  }
+  .ptbt-card__sale { color: var(--color-sale, #c00); }
+
+  .ptbt-slide--empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 40px 0;
+    color: var(--color-foreground-muted, #888);
+  }
+{% endstylesheet %}
+
+<script>
+  (() => {
+    if (customElements.get('product-tabs-by-tag')) return;
+
+    const DESKTOP = 750;
+
+    class ProductTabsByTag extends HTMLElement {
+      connectedCallback() {
+        this._tabs   = Array.from(this.querySelectorAll('[role="tab"]'));
+        this._panels = Array.from(this.querySelectorAll('[role="tabpanel"]'));
+
+        /* Tab nav */
+        const nav = this.querySelector('.ptbt-nav');
+        if (nav) {
+          nav.addEventListener('click',   this._onTabClick.bind(this));
+          nav.addEventListener('keydown', this._onTabKey.bind(this));
+        }
+
+        /* Init slider for the first visible panel */
+        const first = this._panels.find(p => !p.hidden);
+        if (first) this._initSlider(first);
+      }
+
+      /* ── Tab switching ── */
+      _onTabClick(e) {
+        const btn = e.target.closest('[role="tab"]');
+        if (!btn || btn.getAttribute('aria-selected') === 'true') return;
+        this._activateTab(btn);
+      }
+
+      _onTabKey(e) {
+        const idx = this._tabs.indexOf(e.target.closest('[role="tab"]'));
+        if (idx === -1) return;
+        const len = this._tabs.length;
+        let next = idx;
+        if      (e.key === 'ArrowRight') next = (idx + 1) % len;
+        else if (e.key === 'ArrowLeft')  next = (idx - 1 + len) % len;
+        else if (e.key === 'Home')       next = 0;
+        else if (e.key === 'End')        next = len - 1;
+        else return;
+        e.preventDefault();
+        this._activateTab(this._tabs[next]);
+        this._tabs[next].focus();
+      }
+
+      _activateTab(tab) {
+        this._tabs.forEach(t => {
+          const on = t === tab;
+          t.setAttribute('aria-selected', on);
+          t.setAttribute('tabindex', on ? '0' : '-1');
+          t.classList.toggle('is-active', on);
+        });
+        const targetId = tab.getAttribute('aria-controls');
+        this._panels.forEach(p => {
+          const on = p.id === targetId;
+          p.classList.toggle('is-active', on);
+          if (on) {
+            p.removeAttribute('hidden');
+            /* Init slider the first time a panel is shown */
+            if (!p._sliderReady) this._initSlider(p);
+          } else {
+            p.setAttribute('hidden', '');
+          }
+        });
+      }
+
+      /* ── Slider setup per panel ── */
+      _initSlider(panel) {
+        panel._sliderReady = true;
+        if (window.innerWidth < DESKTOP) return; /* grid on mobile */
+
+        const wrap  = panel.querySelector('.ptbt-slider-wrap');
+        const track = panel.querySelector('.ptbt-slider');
+        const prev  = panel.querySelector('.ptbt-arrow--prev');
+        const next  = panel.querySelector('.ptbt-arrow--next');
+        const bar   = panel.querySelector('.ptbt-scrollbar');
+        const thumb = panel.querySelector('.ptbt-scrollbar__thumb');
+
+        if (!track || !bar || !thumb) return;
+
+        /* ─ Sync scrollbar thumb + arrows ─ */
+        const sync = () => {
+          const max = track.scrollWidth - track.clientWidth;
+          if (max <= 0) { bar.style.display = 'none'; return; }
+          bar.style.display = '';
+
+          const ratio    = track.scrollLeft / max;
+          const trackW   = bar.clientWidth;
+          const thumbW   = Math.max(40, (track.clientWidth / track.scrollWidth) * trackW);
+          thumb.style.width     = thumbW + 'px';
+          thumb.style.transform = `translateX(${ratio * (trackW - thumbW)}px)`;
+
+          if (prev) prev.hidden = track.scrollLeft <= 1;
+          if (next) next.hidden = track.scrollLeft >= max - 1;
+        };
+
+        track.addEventListener('scroll', sync, { passive: true });
+        /* Run after paint so clientWidth is available */
+        requestAnimationFrame(sync);
+
+        /* ─ Arrow clicks ─ */
+        const slideBy = () => {
+          const slide = track.querySelector('.ptbt-slide');
+          return slide ? slide.offsetWidth + 16 : track.clientWidth * 0.8;
+        };
+        if (prev) prev.addEventListener('click', () => track.scrollBy({ left: -slideBy(), behavior: 'smooth' }));
+        if (next) next.addEventListener('click', () => track.scrollBy({ left:  slideBy(), behavior: 'smooth' }));
+
+        /* ─ Mouse drag on track ─ */
+        let dragging = false, startX = 0, startScroll = 0;
+
+        track.addEventListener('pointerdown', e => {
+          if (e.button !== 0) return;
+          dragging    = true;
+          startX      = e.clientX;
+          startScroll = track.scrollLeft;
+          track.classList.add('ptbt--dragging');
+          track.setPointerCapture(e.pointerId);
+        });
+
+        track.addEventListener('pointermove', e => {
+          if (!dragging) return;
+          track.scrollLeft = startScroll - (e.clientX - startX);
+        });
+
+        const stopDrag = () => {
+          dragging = false;
+          track.classList.remove('ptbt--dragging');
+        };
+        track.addEventListener('pointerup',     stopDrag);
+        track.addEventListener('pointercancel', stopDrag);
+
+        /* ─ Scrollbar thumb drag ─ */
+        thumb.addEventListener('pointerdown', e => {
+          e.stopPropagation();
+          const barW   = bar.clientWidth;
+          const tW     = thumb.offsetWidth;
+          const maxScr = track.scrollWidth - track.clientWidth;
+          const origin = e.clientX;
+          const base   = track.scrollLeft;
+
+          const onMove = ev => {
+            const dx    = ev.clientX - origin;
+            const ratio = dx / (barW - tW);
+            track.scrollLeft = Math.max(0, Math.min(maxScr, base + ratio * maxScr));
+          };
+          const onUp = () => {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup',   onUp);
+          };
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup',   onUp);
+          thumb.setPointerCapture(e.pointerId);
+        });
+
+        /* ─ Re-sync on resize ─ */
+        if (window.ResizeObserver) {
+          new ResizeObserver(sync).observe(track);
+        }
+      }
+    }
+
+    customElements.define('product-tabs-by-tag', ProductTabsByTag);
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "Product Tabs by Tag",
+  "class": "ptbt-section-outer",
+  "tag": "section",
+  "disabled_on": {
+    "groups": ["header", "footer"]
+  },
+  "blocks": [
+    {
+      "type": "tag_tab",
+      "name": "Tag Tab",
+      "settings": [
+        {
+          "type": "text",
+          "id": "tag",
+          "label": "Tag name",
+          "info": "Enter the exact product tag (e.g. men, women, sale). Case-sensitive."
+        },
+        {
+          "type": "text",
+          "id": "label",
+          "label": "Tab label",
+          "info": "Optional. Defaults to the tag name if left blank."
+        },
+        {
+          "type": "range",
+          "id": "max_per_tab",
+          "label": "Max products to show",
+          "min": 2,
+          "max": 24,
+          "step": 2,
+          "default": 8
+        }
+      ]
+    }
+  ],
+  "settings": [
+    {
+      "type": "collection",
+      "id": "collection",
+      "label": "Collection"
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Shop by Category"
+    },
+    {
+      "type": "range",
+      "id": "max_products",
+      "label": "Products to load (all tabs)",
+      "info": "Total products fetched from the collection. Increase if tags show fewer products than expected.",
+      "min": 10,
+      "max": 100,
+      "step": 10,
+      "default": 50
+    },
+    {
+      "type": "range",
+      "id": "columns",
+      "label": "Columns (desktop)",
+      "min": 2,
+      "max": 6,
+      "step": 1,
+      "default": 4
+    },
+    {
+      "type": "select",
+      "id": "mobile_columns",
+      "label": "Columns (mobile)",
+      "options": [
+        { "value": "1", "label": "1" },
+        { "value": "2", "label": "2" }
+      ],
+      "default": "2"
+    },
+    {
+      "type": "header",
+      "content": "Section Layout"
+    },
+    {
+      "type": "select",
+      "id": "section_width",
+      "label": "Width",
+      "options": [
+        { "value": "page-width", "label": "Page" },
+        { "value": "full-width", "label": "Full" }
+      ],
+      "default": "page-width"
+    },
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "Color scheme",
+      "default": "scheme-1"
+    },
+    {
+      "type": "header",
+      "content": "Padding"
+    },
+    {
+      "type": "range",
+      "id": "padding-block-start",
+      "label": "Top",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "default": 48
+    },
+    {
+      "type": "range",
+      "id": "padding-block-end",
+      "label": "Bottom",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "default": 48
+    }
+  ],
+  "presets": [
+    {
+      "name": "Product Tabs by Tag",
+      "category": "Products",
+      "settings": {
+        "heading": "Shop by Category",
+        "max_products": 50,
+        "columns": 4,
+        "mobile_columns": "2",
+        "section_width": "page-width",
+        "color_scheme": "scheme-1",
+        "padding-block-start": 48,
+        "padding-block-end": 48
+      },
+      "blocks": [
+        {
+          "type": "tag_tab",
+          "settings": { "tag": "men",   "label": "Men",   "max_per_tab": 8 }
+        },
+        {
+          "type": "tag_tab",
+          "settings": { "tag": "women", "label": "Women", "max_per_tab": 8 }
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}
