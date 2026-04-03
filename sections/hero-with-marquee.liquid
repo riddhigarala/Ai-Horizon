@@ -1,0 +1,627 @@
+{% comment %}
+  sections/hero-with-marquee.liquid
+  Amari Horizon Theme – Hero + Dual Marquee Ticker
+  ─────────────────────────────────────────────────
+  • Full-width hero: background image, giant "Luxurious" headline,
+    "FASHION & STYLE" sub-text, centred model overlay image.
+  • Two diagonal marquee bands (+ / – rotation) that scroll left→right
+    continuously. Each band's blocks can carry TEXT, IMAGE, or BOTH
+    at the same time — the dual-visibility bug is fixed here.
+{% endcomment %}
+
+{%- liquid
+  assign hero_bg       = section.settings.background_image
+  assign hero_heading  = section.settings.heading     
+  assign hero_sub      = section.settings.subheading  
+  assign hero_model    = section.settings.model_image
+  assign band1_bg      = section.settings.band1_bg_color  | default: '#b5d0e1'
+  assign band2_bg      = section.settings.band2_bg_color  | default: '#fff374'
+  assign band1_blocks  = section.blocks | where: 'type', 'band_1_item'
+  assign band2_blocks  = section.blocks | where: 'type', 'band_2_item'
+  assign speed         = section.settings.marquee_speed | default: 30
+-%}
+
+<section
+  id="shopify-section-{{ section.id }}"
+  class="amari-hero-section"
+  aria-label="{{ hero_heading | escape }}"
+>
+
+  {%- comment -%}━━━━━━━━━━━━━━━━━━━━━━━━  HERO BANNER  ━━━━━━━━━━━━━━━━━━━━━━━━{%- endcomment -%}
+  <div class="amari-hero__banner">
+
+    {%- if hero_bg != blank -%}
+      <div class="amari-hero__bg">
+        <img
+          src="{{ hero_bg | image_url: width: 1920 }}"
+          srcset="
+            {{ hero_bg | image_url: width: 768  }} 768w,
+            {{ hero_bg | image_url: width: 1024 }} 1024w,
+            {{ hero_bg | image_url: width: 1440 }} 1440w,
+            {{ hero_bg | image_url: width: 1920 }} 1920w
+          "
+          sizes="100vw"
+          alt="{{ hero_bg.alt | escape }}"
+          loading="eager"
+          fetchpriority="high"
+          width="{{ hero_bg.width }}"
+          height="{{ hero_bg.height }}"
+        >
+        <div class="amari-hero__bg-overlay"></div>
+      </div>
+    {%- else -%}
+      <div class="amari-hero__bg amari-hero__bg--placeholder">
+        {{ 'lifestyle-1' | placeholder_svg_tag: 'placeholder-svg' }}
+        <div class="amari-hero__bg-overlay"></div>
+      </div>
+    {%- endif -%}
+
+    <div class="amari-hero__content">
+      {%- if hero_heading != blank -%}
+        <h1 class="amari-hero__heading" aria-label="{{ hero_heading | escape }}">
+          {{ hero_heading }}
+        </h1>
+      {%- endif -%}
+
+      {%- if hero_sub != blank -%}
+        <p class="amari-hero__subheading">{{ hero_sub }}</p>
+      {%- endif -%}
+    </div>
+
+    {%- if hero_model != blank -%}
+      <div class="amari-hero__model" aria-hidden="true">
+        <img
+          src="{{ hero_model | image_url: width: 420 }}"
+          srcset="
+            {{ hero_model | image_url: width: 280 }} 280w,
+            {{ hero_model | image_url: width: 420 }} 420w,
+            {{ hero_model | image_url: width: 560 }} 560w
+          "
+          sizes="(max-width: 768px) 45vw, 22vw"
+          alt="{{ hero_model.alt | escape }}"
+          loading="eager"
+          width="{{ hero_model.width }}"
+          height="{{ hero_model.height }}"
+        >
+      </div>
+    {%- endif -%}
+
+  </div>
+  {%- comment -%}━━━━━━━━━━━━━━━━━  DUAL MARQUEE BANDS  ━━━━━━━━━━━━━━━━━━{%- endcomment -%}
+  <div class="amari-marquee-wrapper" aria-hidden="true">
+
+    {%- comment -%}  BAND 1 – tilted +4 deg  {%- endcomment -%}
+    <div
+      class="amari-marquee-band amari-marquee-band--top"
+      style="--band-bg: {{ band1_bg }}; --marquee-duration: {{ speed }}s;"
+    >
+      <div class="amari-marquee-track" role="presentation">
+        {%- comment -%} Render items twice for seamless loop {%- endcomment -%}
+        {%- for _i in (1..2) -%}
+          <ul class="amari-marquee-list" aria-hidden="{% if forloop.index == 2 %}true{% else %}false{% endif %}">
+            {%- if band1_blocks.size > 0 -%}
+              {%- for block in band1_blocks -%}
+                <li class="amari-marquee-item" {{ block.shopify_attributes }}>
+                  {%- comment -%}
+                    FIX: Show BOTH image AND text when the merchant
+                    has uploaded an image AND added text.
+                    Previous bug: only one was visible because of an if/else.
+                  {%- endcomment -%}
+                  {%- if block.settings.image != blank -%}
+                    <span class="amari-marquee-item__img">
+                      <img
+                        src="{{ block.settings.image | image_url: height: 50 }}"
+                        alt="{{ block.settings.image.alt | default: '' | escape }}"
+                        loading="lazy"
+                        width="{{ block.settings.image.width }}"
+                        height="{{ block.settings.image.height }}"
+                      >
+                    </span>
+                  {%- endif -%}
+                  {%- if block.settings.text != blank -%}
+                    <span class="amari-marquee-item__text">{{ block.settings.text }}</span>
+                  {%- endif -%}
+                </li>
+              {%- endfor -%}
+            {%- else -%}
+              {%- comment -%} Default items if no blocks added {%- endcomment -%}
+              {%- for i in (1..4) -%}
+                <li class="amari-marquee-item">
+                  <span class="amari-marquee-item__text">Get Up To 40% Off</span>
+                  <span class="amari-marquee-item__separator" aria-hidden="true">✦</span>
+                </li>
+              {%- endfor -%}
+            {%- endif -%}
+          </ul>
+        {%- endfor -%}
+      </div>
+    </div>
+
+    {%- comment -%}  BAND 2 – tilted –4 deg  {%- endcomment -%}
+    <div
+      class="amari-marquee-band amari-marquee-band--bottom"
+      style="--band-bg: {{ band2_bg }}; --marquee-duration: {{ speed | times: 1.1 | round }}s;"
+    >
+      <div class="amari-marquee-track" role="presentation">
+        {%- for _i in (1..2) -%}
+          <ul class="amari-marquee-list" aria-hidden="{% if forloop.index == 2 %}true{% else %}false{% endif %}">
+            {%- if band2_blocks.size > 0 -%}
+              {%- for block in band2_blocks -%}
+                <li class="amari-marquee-item" {{ block.shopify_attributes }}>
+                  {%- comment -%} Same fix applied: image AND text are always both rendered {%- endcomment -%}
+                  {%- if block.settings.image != blank -%}
+                    <span class="amari-marquee-item__img">
+                      <img
+                        src="{{ block.settings.image | image_url: height: 50 }}"
+                        alt="{{ block.settings.image.alt | default: '' | escape }}"
+                        loading="lazy"
+                        width="{{ block.settings.image.width }}"
+                        height="{{ block.settings.image.height }}"
+                      >
+                    </span>
+                  {%- endif -%}
+                  {%- if block.settings.text != blank -%}
+                    <span class="amari-marquee-item__text">{{ block.settings.text }}</span>
+                  {%- endif -%}
+                </li>
+              {%- endfor -%}
+            {%- else -%}
+              {%- for i in (1..4) -%}
+                <li class="amari-marquee-item">
+                  <span class="amari-marquee-item__text">Get Up To 40% Off</span>
+                  <span class="amari-marquee-item__separator" aria-hidden="true">✦</span>
+                </li>
+              {%- endfor -%}
+            {%- endif -%}
+          </ul>
+        {%- endfor -%}
+      </div>
+    </div>
+
+  </div>{%- comment -%} /.amari-marquee-wrapper {%- endcomment -%}
+
+</section>
+
+{% stylesheet %}
+/* ═══════════════════════════════════════════════════════════════
+   AMARI HORIZON – Hero + Marquee
+   Fonts used: Albert Sans (heading), DM Sans (body/marquee text)
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── 0. Custom properties ───────────────────────────────────── */
+.amari-hero-section {
+  --amari-font-display: 'Albert Sans', sans-serif;
+  --amari-font-body:    'DM Sans', sans-serif;
+  --amari-white:        #ffffff;
+  --amari-black:        #0a0a0a;
+  --amari-grey:         #4a4a4a;
+  --amari-hero-height:  842px;
+  --amari-model-width:  391px;
+  overflow: hidden;
+  position: relative;
+  width: 100%;
+}
+
+/* ── 1. Hero Banner ─────────────────────────────────────────── */
+.amari-hero__banner {
+  position: relative;
+  width: 100%;
+  height: var(--amari-hero-height);
+  overflow: hidden;
+}
+
+/* Background image */
+.amari-hero__bg {
+  position: absolute;
+  inset: 0;
+}
+.amari-hero__bg img,
+.amari-hero__bg .placeholder-svg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+}
+.amari-hero__bg-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to right,
+    rgba(0,0,0,0.10) 0%,
+    rgba(0,0,0,0.02) 40%,
+    rgba(0,0,0,0.08) 100%
+  );
+}
+.amari-hero__bg--placeholder {
+  background: #c8c8c8;
+}
+
+/* Headline + sub-heading */
+.amari-hero__content {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding-top: clamp(60px, 8vw, 164px);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.amari-hero__heading {
+  font-family:   var(--amari-font-display);
+  font-weight:   700;
+  font-size:     clamp(72px, 15.1vw, 290px);
+  line-height:   1.208;
+  color:         var(--amari-white);
+  text-transform: uppercase;
+  text-align:    center;
+  letter-spacing: -0.02em;
+  margin: 0;
+  /* Text is intentionally oversized & centred — exact Figma spec */
+  width: 100%;
+}
+
+.amari-hero__subheading {
+  font-family:   var(--amari-font-display);
+  font-weight:   700;
+  font-size:     clamp(24px, 2.5vw, 48px);
+  line-height:   1.2;
+  color:         var(--amari-white);
+  text-transform: uppercase;
+  text-align:    center;
+  margin: 0;
+  /* positioned bottom-right in the original Figma — keep via layout */
+  align-self: flex-end;
+  padding-right: clamp(16px, 5.5vw, 108px);
+  padding-top:   clamp(12px, 2vw, 36px);
+}
+
+/* Centred model portrait overlay */
+.amari-hero__model {
+  position:  absolute;
+  bottom:    0;
+  left:      50%;
+  transform: translateX(-50%);
+  width:     clamp(180px, 20.4vw, var(--amari-model-width));
+  z-index:   3;
+  pointer-events: none;
+}
+.amari-hero__model img {
+  width:  100%;
+  height: auto;
+  display: block;
+  object-fit: cover;
+}
+
+/* ── 2. Marquee Wrapper ─────────────────────────────────────── */
+.amari-marquee-wrapper {
+  position:   relative;
+  width:      100%;
+  /* Overlap the bottom of the hero */
+  margin-top: -74px;
+  z-index:    10;
+  display:    flex;
+  flex-direction: column;
+  gap:        0;
+  /* Extra bottom space so the rotated bands don't clip */
+  padding-bottom: 32px;
+  pointer-events: none;
+}
+
+/* ── 3. Individual Band ─────────────────────────────────────── */
+.amari-marquee-band {
+  position:   relative;
+  width:      110%;        /* wider so rotation doesn't show gaps */
+  left:       -5%;
+  background: var(--band-bg);
+  overflow:   hidden;
+  padding:    20px 0;
+  /* Shadows to give the Figma "sticker tape" look */
+  box-shadow: 0 4px 20px rgba(0,0,0,0.12);
+}
+
+.amari-marquee-band--top {
+  transform:  rotate(4deg);
+  z-index:    5;
+}
+.amari-marquee-band--bottom {
+  transform:  rotate(-4deg);
+  z-index:    4;
+  margin-top: -12px; /* slight overlap between the two bands */
+}
+
+/* ── 4. Marquee Scroll Track ────────────────────────────────── */
+.amari-marquee-track {
+  display:         flex;
+  width:           max-content;
+  animation:       amari-scroll-left var(--marquee-duration, 30s) linear infinite;
+  will-change:     transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .amari-marquee-track {
+    animation: none;
+  }
+}
+
+@keyframes amari-scroll-left {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+
+/* ── 5. Marquee List & Items ────────────────────────────────── */
+.amari-marquee-list {
+  display:     flex;
+  align-items: center;
+  list-style:  none;
+  margin:      0;
+  padding:     0;
+  gap:         0;
+}
+
+.amari-marquee-item {
+  display:        flex;
+  align-items:    center;
+  gap:            16px;
+  padding:        0 40px;       /* spacing between items */
+  white-space:    nowrap;
+  flex-shrink:    0;
+}
+
+/* ── FIX: Both image AND text are always visible ───────────── */
+/* Each child is shown as a flex child — never hidden. */
+.amari-marquee-item__img {
+  display:     flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+.amari-marquee-item__img img {
+  height:     clamp(28px, 2.6vw, 50px);
+  width:      auto;
+  display:    block;
+  object-fit: contain;
+}
+
+.amari-marquee-item__text {
+  font-family:   var(--amari-font-display);
+  font-weight:   500;
+  font-size:     clamp(20px, 2.08vw, 40px);
+  line-height:   1.2;
+  color:         var(--amari-black);
+  display:       inline-block;
+  white-space:   nowrap;
+}
+
+.amari-marquee-item__separator {
+  font-size:    clamp(16px, 1.6vw, 28px);
+  color:        var(--amari-black);
+  opacity:      0.5;
+  display:      inline-block;
+  flex-shrink:  0;
+}
+
+/* ── 6. Responsive Breakpoints ──────────────────────────────── */
+
+/* Tablet (768px–1023px) */
+@media screen and (max-width: 1023px) {
+  .amari-hero-section {
+    --amari-hero-height: 600px;
+  }
+  .amari-hero__heading {
+    font-size: clamp(56px, 11vw, 160px);
+  }
+  .amari-hero__subheading {
+    font-size: clamp(18px, 2.8vw, 36px);
+    padding-right: 32px;
+  }
+  .amari-hero__model {
+    width: clamp(160px, 26vw, 280px);
+  }
+}
+
+/* Mobile (< 768px) */
+@media screen and (max-width: 767px) {
+  .amari-hero-section {
+    --amari-hero-height: 480px;
+  }
+
+  .amari-hero__content {
+    padding-top: 40px;
+  }
+  .amari-hero__heading {
+    font-size: clamp(42px, 13vw, 90px);
+    letter-spacing: -0.01em;
+  }
+  .amari-hero__subheading {
+    font-size:    clamp(14px, 4vw, 22px);
+    padding-right: 16px;
+  }
+  .amari-hero__model {
+    width: clamp(120px, 40vw, 180px);
+  }
+
+  .amari-marquee-wrapper {
+    margin-top: -40px;
+  }
+  .amari-marquee-band {
+    padding: 14px 0;
+  }
+  .amari-marquee-item {
+    padding: 0 24px;
+    gap:     12px;
+  }
+  .amari-marquee-item__text {
+    font-size: clamp(16px, 4.5vw, 28px);
+  }
+  .amari-marquee-item__img img {
+    height: clamp(22px, 5vw, 36px);
+  }
+}
+
+/* Small mobile (< 480px) */
+@media screen and (max-width: 479px) {
+  .amari-hero-section {
+    --amari-hero-height: 380px;
+  }
+  .amari-marquee-band--top {
+    transform: rotate(3deg);
+  }
+  .amari-marquee-band--bottom {
+    transform: rotate(-3deg);
+  }
+}
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Amari Hero + Marquee",
+  "tag": "section",
+  "class": "amari-hero-section-wrapper",
+  "limit": 1,
+  "settings": [
+    {
+      "type": "header",
+      "content": "Hero Banner"
+    },
+    {
+      "type": "image_picker",
+      "id": "background_image",
+      "label": "Background Image",
+      "info": "Recommended: 1920×842 px. The model photograph from the Figma design."
+    },
+    {
+      "type": "image_picker",
+      "id": "model_image",
+      "label": "Centred Model / Portrait Image",
+      "info": "The portrait overlaid in the centre of the hero. Recommended: 391×765 px with transparent background."
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Main Heading",
+      "default": "Luxurious",
+      "info": "Large display text (e.g. 'Luxurious'). Displayed in uppercase."
+    },
+    {
+      "type": "text",
+      "id": "subheading",
+      "label": "Sub Heading",
+      "default": "FASHION & STYLE"
+    },
+    {
+      "type": "header",
+      "content": "Marquee Bands"
+    },
+    {
+      "type": "color",
+      "id": "band1_bg_color",
+      "label": "Band 1 Background Colour",
+      "default": "#b5d0e1",
+      "info": "The upper diagonal band. Default is the light blue from the Figma."
+    },
+    {
+      "type": "color",
+      "id": "band2_bg_color",
+      "label": "Band 2 Background Colour",
+      "default": "#fff374",
+      "info": "The lower diagonal band. Default is the yellow from the Figma."
+    },
+    {
+      "type": "range",
+      "id": "marquee_speed",
+      "label": "Scroll Speed (seconds for one loop)",
+      "min": 10,
+      "max": 120,
+      "step": 5,
+      "default": 30,
+      "unit": "s"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "band_1_item",
+      "name": "Band 1 – Marquee Item",
+      "settings": [
+        {
+          "type": "text",
+          "id": "text",
+          "label": "Text",
+          "default": "Get Up To 40% Off",
+          "info": "Leave blank to show only the image. Both text and image are shown when both are provided."
+        },
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Separator / Logo Image",
+          "info": "Optional. Displayed alongside the text (not instead of it). Use a transparent-background logo or icon at ~50 px tall."
+        }
+      ]
+    },
+    {
+      "type": "band_2_item",
+      "name": "Band 2 – Marquee Item",
+      "settings": [
+        {
+          "type": "text",
+          "id": "text",
+          "label": "Text",
+          "default": "Get Up To 40% Off",
+          "info": "Leave blank to show only the image. Both text and image are shown when both are provided."
+        },
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Separator / Logo Image",
+          "info": "Optional. Displayed alongside the text (not instead of it)."
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Amari Hero + Marquee",
+      "blocks": [
+        {
+          "type": "band_1_item",
+          "settings": {
+            "text": "Get Up To 40% Off"
+          }
+        },
+        {
+          "type": "band_1_item",
+          "settings": {
+            "text": "Get Up To 40% Off"
+          }
+        },
+        {
+          "type": "band_1_item",
+          "settings": {
+            "text": "Get Up To 40% Off"
+          }
+        },
+        {
+          "type": "band_2_item",
+          "settings": {
+            "text": "Get Up To 40% Off"
+          }
+        },
+        {
+          "type": "band_2_item",
+          "settings": {
+            "text": "Get Up To 40% Off"
+          }
+        },
+        {
+          "type": "band_2_item",
+          "settings": {
+            "text": "Get Up To 40% Off"
+          }
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

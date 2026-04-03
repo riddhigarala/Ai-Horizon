@@ -1,0 +1,894 @@
+{% comment %}
+  sections/new-arrival-slider.liquid
+  Amari Horizon Theme – "NEW ARRIVAL" Product Slider
+  ────────────────────────────────────────────────────
+  • Section header with "NEW ARRIVAL" heading and "VIEW ALL" link.
+  • Product cards from a chosen collection, 4-up on desktop.
+  • SALE badge  → driven by product tag "sale" (case-insensitive).
+  • BEST SELLER badge → driven by product tag "best-seller" (case-insensitive).
+  • Optional countdown timer badge per card (date set in section settings).
+  • Smooth JS slider on desktop (prev/next arrows, smooth scroll).
+  • Mobile: pure CSS flex + overflow-x auto + scroll-snap (no arrows).
+{% endcomment %}
+
+{%- liquid
+  assign collection    = collections[section.settings.collection]
+  assign heading       = section.settings.heading       | default: 'NEW ARRIVAL'
+  assign view_all_text = section.settings.view_all_text | default: 'VIEW ALL'
+  assign view_all_url  = section.settings.view_all_url  | default: collection.url
+  assign products_per_row   = section.settings.products_per_row | default: 4
+  assign show_countdown     = section.settings.show_countdown
+  assign countdown_end_date = section.settings.countdown_end_date
+  assign sale_tag           = 'sale'
+  assign bestseller_tag     = 'best-seller'
+-%}
+
+<section
+  id="shopify-section-{{ section.id }}"
+  class="amari-new-arrival"
+  data-section-id="{{ section.id }}"
+>
+  <div class="amari-na__inner">
+
+    {%- comment -%}━━━━━━━━━━━━━━━━━  SECTION HEADER  ━━━━━━━━━━━━━━━━━━{%- endcomment -%}
+    <div class="amari-na__header">
+      {%- if heading != blank -%}
+        <h2 class="amari-na__heading">{{ heading }}</h2>
+      {%- endif -%}
+      {%- if view_all_url != blank and view_all_text != blank -%}
+        <a href="{{ view_all_url }}" class="amari-na__view-all">{{ view_all_text }}</a>
+      {%- endif -%}
+    </div>
+
+    {%- comment -%}━━━━━━━━━━━━━━━━━━━  SLIDER WRAP  ━━━━━━━━━━━━━━━━━━━{%- endcomment -%}
+    <div class="amari-na__slider-area">
+
+      {%- comment -%} ← Prev arrow (desktop only) {%- endcomment -%}
+      <button
+        class="amari-na__arrow amari-na__arrow--prev"
+        aria-label="{{ 'accessibility.previous_slide' | t | default: 'Previous slide' }}"
+        data-direction="prev"
+      >
+        <svg width="41" height="30" viewBox="0 0 41 30" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+          <path d="M40 15H1M1 15L15 1M1 15L15 29" stroke="#0a0a0a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+
+      {%- comment -%} Slider track {%- endcomment -%}
+      <div
+        class="amari-na__track"
+        id="amariTrack-{{ section.id }}"
+        role="list"
+        aria-label="{{ heading | escape }}"
+      >
+        {%- if collection != blank and collection.products.size > 0 -%}
+          {%- for product in collection.products limit: section.settings.products_limit -%}
+            {%- liquid
+              assign is_sale       = false
+              assign is_bestseller = false
+              for tag in product.tags
+                assign tag_lower = tag | downcase
+                if tag_lower == sale_tag
+                  assign is_sale = true
+                endif
+                if tag_lower == bestseller_tag
+                  assign is_bestseller = true
+                endif
+              endfor
+
+              assign has_compare = false
+              if product.compare_at_price > product.price
+                assign has_compare = true
+              endif
+            -%}
+
+            <div class="amari-na__card" role="listitem">
+
+              {%- comment -%} ── Card image area ── {%- endcomment -%}
+              <a
+                href="{{ product.url }}"
+                class="amari-na__card-img-wrap"
+                aria-label="{{ product.title | escape }}"
+                tabindex="-1"
+              >
+                {%- if product.featured_image != blank -%}
+                  <img
+                    class="amari-na__card-img"
+                    src="{{ product.featured_image | image_url: width: 415 }}"
+                    srcset="
+                      {{ product.featured_image | image_url: width: 300 }} 300w,
+                      {{ product.featured_image | image_url: width: 415 }} 415w,
+                      {{ product.featured_image | image_url: width: 600 }} 600w
+                    "
+                    sizes="(max-width: 599px) 70vw, (max-width: 1023px) 45vw, 24vw"
+                    alt="{{ product.featured_image.alt | default: product.title | escape }}"
+                    loading="lazy"
+                    width="415"
+                    height="513"
+                  >
+                {%- else -%}
+                  <div class="amari-na__card-img-placeholder">
+                    {{ 'product-1' | placeholder_svg_tag: 'placeholder-svg' }}
+                  </div>
+                {%- endif -%}
+
+                {%- comment -%} ── Badges ── {%- endcomment -%}
+                {%- if is_sale or is_bestseller -%}
+                  <div class="amari-na__badges" aria-label="Product badges">
+                    {%- if is_sale -%}
+                      <span class="amari-na__badge amari-na__badge--sale">SALE</span>
+                    {%- endif -%}
+                    {%- if is_bestseller -%}
+                      <span class="amari-na__badge amari-na__badge--bestseller">BEST SELLER</span>
+                    {%- endif -%}
+                  </div>
+                {%- endif -%}
+
+                {%- comment -%} ── Countdown timer (optional, shown on first sale product) ── {%- endcomment -%}
+                {%- if show_countdown and countdown_end_date != blank and forloop.index == 2 -%}
+                  <div
+                    class="amari-na__countdown"
+                    data-end-date="{{ countdown_end_date }}"
+                    aria-live="polite"
+                    aria-label="Sale ends in"
+                  >
+                    <div class="amari-na__countdown-unit">
+                      <span class="amari-na__countdown-num" data-unit="days">00</span>
+                      <span class="amari-na__countdown-label">Days</span>
+                    </div>
+                    <span class="amari-na__countdown-sep" aria-hidden="true">:</span>
+                    <div class="amari-na__countdown-unit">
+                      <span class="amari-na__countdown-num" data-unit="hours">00</span>
+                      <span class="amari-na__countdown-label">Hours</span>
+                    </div>
+                    <span class="amari-na__countdown-sep" aria-hidden="true">:</span>
+                    <div class="amari-na__countdown-unit">
+                      <span class="amari-na__countdown-num" data-unit="mins">00</span>
+                      <span class="amari-na__countdown-label">Mins</span>
+                    </div>
+                    <span class="amari-na__countdown-sep" aria-hidden="true">:</span>
+                    <div class="amari-na__countdown-unit">
+                      <span class="amari-na__countdown-num" data-unit="secs">00</span>
+                      <span class="amari-na__countdown-label">Sec</span>
+                    </div>
+                  </div>
+                {%- endif -%}
+              </a>
+
+              {%- comment -%} ── Card info ── {%- endcomment -%}
+              <div class="amari-na__card-info">
+                <div class="amari-na__card-meta">
+                  {%- if product.vendor != blank -%}
+                    <span class="amari-na__card-brand">{{ product.vendor | upcase }}</span>
+                  {%- endif -%}
+                  <a href="{{ product.url }}" class="amari-na__card-title">{{ product.title }}</a>
+                </div>
+                <div class="amari-na__card-price">
+                  <span class="amari-na__price{% if has_compare %} amari-na__price--sale{% endif %}">
+                    {{ product.price | money }}
+                  </span>
+                  {%- if has_compare -%}
+                    <s class="amari-na__price-compare">{{ product.compare_at_price | money }}</s>
+                  {%- endif -%}
+                </div>
+              </div>
+
+            </div>
+          {%- endfor -%}
+        {%- else -%}
+          {%- comment -%} Onboarding placeholder cards {%- endcomment -%}
+          {%- for i in (1..4) -%}
+            <div class="amari-na__card amari-na__card--placeholder">
+              <div class="amari-na__card-img-wrap">
+                {{ 'product-' | append: i | placeholder_svg_tag: 'placeholder-svg amari-na__card-img' }}
+                {%- if i == 1 -%}
+                  <div class="amari-na__badges">
+                    <span class="amari-na__badge amari-na__badge--sale">SALE</span>
+                    <span class="amari-na__badge amari-na__badge--bestseller">BEST SELLER</span>
+                  </div>
+                {%- endif -%}
+              </div>
+              <div class="amari-na__card-info">
+                <div class="amari-na__card-meta">
+                  <span class="amari-na__card-brand">BRAND NAME</span>
+                  <span class="amari-na__card-title">Sample Product Title</span>
+                </div>
+                <div class="amari-na__card-price">
+                  <span class="amari-na__price">$00.00</span>
+                </div>
+              </div>
+            </div>
+          {%- endfor -%}
+        {%- endif -%}
+      </div>
+
+      {%- comment -%} → Next arrow (desktop only) {%- endcomment -%}
+      <button
+        class="amari-na__arrow amari-na__arrow--next"
+        aria-label="{{ 'accessibility.next_slide' | t | default: 'Next slide' }}"
+        data-direction="next"
+      >
+        <svg width="41" height="30" viewBox="0 0 41 30" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+          <path d="M1 15H40M40 15L26 1M40 15L26 29" stroke="#0a0a0a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+
+    </div>{%- comment -%} /.amari-na__slider-area {%- endcomment -%}
+
+  </div>{%- comment -%} /.amari-na__inner {%- endcomment -%}
+</section>
+
+{% stylesheet %}
+/* ═══════════════════════════════════════════════════════════════
+   AMARI HORIZON – New Arrival Slider
+   Fonts: Albert Sans (heading), DM Sans (body)
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── 0. Custom properties ───────────────────────────────────── */
+.amari-new-arrival {
+  --amari-font-display:  'Albert Sans', sans-serif;
+  --amari-font-body:     'DM Sans', sans-serif;
+  --amari-black:         #0a0a0a;
+  --amari-grey:          #4a4a4a;
+  --amari-light-bg:      #f8f8fa;
+  --amari-amber:         #ffaa01;
+  --amari-card-radius:   20px;
+  --amari-card-width:    415px;
+  --amari-card-img-h:    574px;
+  --amari-gap:           20px;
+  --amari-section-px:    100px;
+
+  padding: 0 0 80px;
+  width: 100%;
+  overflow: hidden;
+}
+
+/* ── 1. Inner container ─────────────────────────────────────── */
+.amari-na__inner {
+  max-width: 1720px;
+  margin: 0 auto;
+  padding: 0 var(--amari-section-px);
+}
+
+/* ── 2. Header ──────────────────────────────────────────────── */
+.amari-na__header {
+  display:         flex;
+  align-items:     center;
+  justify-content: center;
+  position:        relative;
+  margin-bottom:   50px;
+}
+
+.amari-na__heading {
+  font-family:    var(--amari-font-display);
+  font-weight:    700;
+  font-size:      clamp(28px, 2.5vw, 48px);
+  line-height:    1.2;
+  color:          var(--amari-grey);
+  text-transform: uppercase;
+  text-align:     center;
+  letter-spacing: 0;
+  margin:         0;
+}
+
+.amari-na__view-all {
+  font-family:     var(--amari-font-body);
+  font-weight:     700;
+  font-size:       18px;
+  line-height:     1.2;
+  color:           var(--amari-grey);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space:     nowrap;
+  position:        absolute;
+  right:           0;
+  top:             50%;
+  transform:       translateY(-50%);
+  transition:      opacity 0.2s ease;
+}
+.amari-na__view-all:hover { opacity: 0.65; }
+
+/* ── 3. Slider area ─────────────────────────────────────────── */
+.amari-na__slider-area {
+  display:     flex;
+  align-items: center;
+  gap:         0;
+  position:    relative;
+}
+
+/* ── 4. Track – Desktop: flex row; Mobile: scroll ──────────── */
+.amari-na__track {
+  display:          flex;
+  gap:              var(--amari-gap);
+  overflow:         hidden;            /* desktop: JS-controlled scroll */
+  scroll-behavior:  smooth;
+  -webkit-overflow-scrolling: touch;
+  flex:             1;
+  min-width:        0;
+}
+
+/* ── 5. Cards ───────────────────────────────────────────────── */
+.amari-na__card {
+  flex:        0 0 var(--amari-card-width);
+  display:     flex;
+  flex-direction: column;
+  gap:         20px;
+  min-width:   0;
+}
+
+/* Image container */
+.amari-na__card-img-wrap {
+  position:      relative;
+  width:         100%;
+  height:        var(--amari-card-img-h);
+  background:    var(--amari-light-bg);
+  border-radius: var(--amari-card-radius);
+  overflow:      hidden;
+  display:       block;
+  text-decoration: none;
+  flex-shrink:   0;
+}
+
+.amari-na__card-img {
+  width:      100%;
+  height:     100%;
+  object-fit: cover;
+  object-position: center top;
+  display:    block;
+  transition: transform 0.45s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+.amari-na__card-img-wrap:hover .amari-na__card-img {
+  transform: scale(1.04);
+}
+.amari-na__card-img-placeholder {
+  width:   100%;
+  height:  100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.amari-na__card-img-placeholder .placeholder-svg {
+  width:   60%;
+  height:  60%;
+  opacity: 0.4;
+}
+
+/* ── 6. Badges ──────────────────────────────────────────────── */
+.amari-na__badges {
+  position:    absolute;
+  top:         20px;
+  left:        20px;
+  display:     flex;
+  gap:         5px;
+  flex-wrap:   wrap;
+  z-index:     2;
+}
+
+.amari-na__badge {
+  display:       inline-flex;
+  align-items:   center;
+  justify-content: center;
+  padding:       5px 10px;
+  border-radius: 10px;
+  font-family:   var(--amari-font-body);
+  font-weight:   500;
+  font-size:     18px;
+  line-height:   1.2;
+  color:         #ffffff;
+  white-space:   nowrap;
+}
+
+.amari-na__badge--sale {
+  background: var(--amari-grey);   /* #4a4a4a */
+}
+
+.amari-na__badge--bestseller {
+  background: var(--amari-amber);  /* #ffaa01 */
+}
+
+/* ── 7. Countdown Timer ─────────────────────────────────────── */
+.amari-na__countdown {
+  position:        absolute;
+  bottom:          20px;
+  left:            50%;
+  transform:       translateX(-50%);
+  display:         flex;
+  align-items:     center;
+  gap:             20px;
+  background:      rgba(74, 74, 74, 0.5);
+  backdrop-filter: blur(4px);
+  padding:         20px;
+  border-radius:   10px;
+  z-index:         3;
+  white-space:     nowrap;
+}
+
+.amari-na__countdown-unit {
+  display:        flex;
+  flex-direction: column;
+  align-items:    center;
+  gap:            12px;
+}
+
+.amari-na__countdown-num {
+  background:    rgba(0, 0, 0, 0.5);
+  border-radius: 10px;
+  padding:       10px;
+  width:         68px;
+  text-align:    center;
+  font-family:   var(--amari-font-display);
+  font-weight:   700;
+  font-size:     clamp(28px, 2.1vw, 40px);
+  line-height:   1.2;
+  color:         #ffffff;
+  display:       block;
+}
+
+.amari-na__countdown-label {
+  font-family:  var(--amari-font-body);
+  font-weight:  500;
+  font-size:    18px;
+  line-height:  1.2;
+  color:        #ffffff;
+  text-align:   center;
+}
+
+.amari-na__countdown-sep {
+  font-family:  var(--amari-font-display);
+  font-weight:  700;
+  font-size:    28px;
+  color:        #ffffff;
+  align-self:   flex-start;
+  margin-top:   18px;
+  line-height:  1;
+}
+
+/* ── 8. Card Info ───────────────────────────────────────────── */
+.amari-na__card-info {
+  display:        flex;
+  flex-direction: column;
+  gap:            10px;
+  padding:        0 2px;
+}
+
+.amari-na__card-meta {
+  display:        flex;
+  flex-direction: column;
+  gap:            5px;
+}
+
+.amari-na__card-brand {
+  font-family:    var(--amari-font-body);
+  font-weight:    500;
+  font-size:      16px;
+  line-height:    1.6;
+  color:          var(--amari-grey);
+  letter-spacing: 0;
+  display:        block;
+}
+
+.amari-na__card-title {
+  font-family:     var(--amari-font-body);
+  font-weight:     700;
+  font-size:       24px;
+  line-height:     1.2;
+  color:           var(--amari-black);
+  text-decoration: none;
+  display:         block;
+  transition:      opacity 0.2s ease;
+}
+.amari-na__card-title:hover { opacity: 0.7; }
+
+.amari-na__card-price {
+  display:     flex;
+  align-items: baseline;
+  gap:         10px;
+}
+
+.amari-na__price {
+  font-family: var(--amari-font-body);
+  font-weight: 500;
+  font-size:   18px;
+  line-height: 1.2;
+  color:       var(--amari-black);
+}
+
+.amari-na__price--sale {
+  color: var(--amari-black);
+}
+
+.amari-na__price-compare {
+  font-family:     var(--amari-font-body);
+  font-weight:     500;
+  font-size:       18px;
+  line-height:     1.2;
+  color:           var(--amari-grey);
+  opacity:         0.5;
+  text-decoration: line-through;
+}
+
+/* ── 9. Arrows ──────────────────────────────────────────────── */
+.amari-na__arrow {
+  flex-shrink:     0;
+  background:      transparent;
+  border:          none;
+  padding:         8px;
+  cursor:          pointer;
+  display:         flex;
+  align-items:     center;
+  justify-content: center;
+  transition:      opacity 0.2s ease, transform 0.2s ease;
+  z-index:         5;
+  /* Keep arrows outside the track */
+  position:        relative;
+}
+.amari-na__arrow--prev { margin-right: 8px; }
+.amari-na__arrow--next { margin-left:  8px; }
+
+.amari-na__arrow:hover  { opacity: 0.6; transform: scale(1.1); }
+.amari-na__arrow:active { transform: scale(0.95); }
+.amari-na__arrow:disabled,
+.amari-na__arrow[disabled] {
+  opacity: 0.2;
+  cursor:  default;
+  pointer-events: none;
+}
+
+/* ── 10. Responsive ─────────────────────────────────────────── */
+
+/* Large desktop (1440px+): no change needed */
+
+/* Medium desktop (1025px – 1439px) */
+@media screen and (max-width: 1439px) {
+  .amari-new-arrival {
+    --amari-section-px: 60px;
+    --amari-card-width: calc((100vw - 120px - 100px - (3 * 20px)) / 4);
+  }
+}
+
+/* Tablet (768px – 1024px) – show 2 cards */
+@media screen and (max-width: 1024px) {
+  .amari-new-arrival {
+    --amari-section-px: 32px;
+    --amari-card-img-h: 420px;
+  }
+  .amari-na__track {
+    /* Enable native touch scroll on tablet */
+    overflow-x:          auto;
+    scroll-snap-type:    x mandatory;
+    scrollbar-width:     none;
+    -ms-overflow-style:  none;
+  }
+  .amari-na__track::-webkit-scrollbar { display: none; }
+
+  .amari-na__card {
+    flex: 0 0 calc(50% - 10px);
+    scroll-snap-align: start;
+  }
+  /* Keep arrows on tablet */
+}
+
+/* Mobile (< 768px) – show 1.2 cards, NO arrows */
+@media screen and (max-width: 767px) {
+  .amari-new-arrival {
+    --amari-section-px: 20px;
+    --amari-card-img-h: 380px;
+    --amari-gap:        16px;
+  }
+
+  .amari-na__inner {
+    padding: 0;
+  }
+
+  /* Remove arrows completely on mobile */
+  .amari-na__arrow {
+    display: none !important;
+  }
+
+  .amari-na__header {
+    padding: 0 20px;
+    margin-bottom: 32px;
+  }
+
+  /* Full-width scrollable track — overflow hidden trick */
+  .amari-na__slider-area {
+    padding: 0;
+    overflow: hidden;  /* hides scrollbar, clamps edges */
+  }
+
+  .amari-na__track {
+    overflow-x:          auto;
+    scroll-snap-type:    x mandatory;
+    scrollbar-width:     none;
+    -ms-overflow-style:  none;
+    padding:             0 20px 4px;
+    /* Negative margin trick so first card aligns to edge */
+    gap:                 var(--amari-gap);
+  }
+  .amari-na__track::-webkit-scrollbar { display: none; }
+
+  /* Show 1.15 cards on mobile so user can see there's more */
+  .amari-na__card {
+    flex: 0 0 calc(85vw);
+    scroll-snap-align: start;
+  }
+
+  .amari-na__badge {
+    font-size: 14px;
+    padding:   4px 8px;
+  }
+
+  .amari-na__countdown {
+    gap:     12px;
+    padding: 12px;
+  }
+  .amari-na__countdown-num {
+    width:     50px;
+    font-size: 24px;
+    padding:   8px;
+  }
+  .amari-na__countdown-label {
+    font-size: 13px;
+  }
+  .amari-na__countdown-sep {
+    font-size: 22px;
+    margin-top: 12px;
+  }
+
+  .amari-na__card-title {
+    font-size: 20px;
+  }
+}
+
+/* Small mobile (< 375px) */
+@media screen and (max-width: 375px) {
+  .amari-na__card {
+    flex: 0 0 calc(90vw);
+  }
+}
+
+/* ── 11. State: reduced motion ──────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .amari-na__card-img { transition: none; }
+  .amari-na__arrow    { transition: none; }
+}
+{% endstylesheet %}
+
+{% javascript %}
+(function () {
+  'use strict';
+
+  // ── Slider ──────────────────────────────────────────────────
+  function initSlider(sectionEl) {
+    var track    = sectionEl.querySelector('.amari-na__track');
+    var prevBtn  = sectionEl.querySelector('.amari-na__arrow--prev');
+    var nextBtn  = sectionEl.querySelector('.amari-na__arrow--next');
+
+    if (!track || !prevBtn || !nextBtn) return;
+
+    /**
+     * On desktop the track has overflow:hidden and we translate
+     * a wrapper div inside, giving a smooth CSS transition.
+     * On mobile the track has overflow-x:auto (native scroll).
+     * We detect which mode we're in by checking if overflow is hidden.
+     */
+
+    function isMobile() {
+      return window.innerWidth <= 767;
+    }
+
+    // ── Measure one card width (width + gap) ──────────────────
+    function getScrollStep() {
+      var card = track.querySelector('.amari-na__card');
+      if (!card) return 0;
+      var style    = getComputedStyle(track);
+      var gap      = parseFloat(style.gap) || 20;
+      return card.offsetWidth + gap;
+    }
+
+    // ── Desktop: manual scroll position ───────────────────────
+    var currentOffset = 0;
+
+    function getMaxOffset() {
+      var totalWidth = 0;
+      var cards = track.querySelectorAll('.amari-na__card');
+      cards.forEach(function(c){ totalWidth += c.offsetWidth + (parseFloat(getComputedStyle(track).gap) || 20); });
+      totalWidth -= parseFloat(getComputedStyle(track).gap) || 20; // last gap
+      return Math.max(0, totalWidth - track.offsetWidth);
+    }
+
+    function applyOffset(offset) {
+      var max = getMaxOffset();
+      currentOffset = Math.min(Math.max(offset, 0), max);
+      // Smooth scroll via scrollLeft for both mobile and desktop
+      track.scrollTo({ left: currentOffset, behavior: 'smooth' });
+      updateArrows();
+    }
+
+    function updateArrows() {
+      var max = getMaxOffset();
+      prevBtn.disabled = currentOffset <= 0;
+      nextBtn.disabled = currentOffset >= max - 1;
+    }
+
+    prevBtn.addEventListener('click', function () {
+      if (isMobile()) return; // mobile uses native scroll, arrows are hidden
+      applyOffset(currentOffset - getScrollStep());
+    });
+
+    nextBtn.addEventListener('click', function () {
+      if (isMobile()) return;
+      applyOffset(currentOffset + getScrollStep());
+    });
+
+    // Sync currentOffset when mobile native-scrolls, for when
+    // user rotates to desktop
+    track.addEventListener('scroll', function () {
+      currentOffset = track.scrollLeft;
+      updateArrows();
+    }, { passive: true });
+
+    // Keyboard navigation
+    track.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowLeft')  { e.preventDefault(); applyOffset(currentOffset - getScrollStep()); }
+      if (e.key === 'ArrowRight') { e.preventDefault(); applyOffset(currentOffset + getScrollStep()); }
+    });
+
+    // Re-evaluate on resize
+    var resizeTimer;
+    window.addEventListener('resize', function () {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(function () {
+        currentOffset = track.scrollLeft;
+        updateArrows();
+      }, 150);
+    });
+
+    updateArrows();
+  }
+
+  // ── Countdown timers ────────────────────────────────────────
+  function initCountdowns(sectionEl) {
+    var countdowns = sectionEl.querySelectorAll('.amari-na__countdown[data-end-date]');
+    countdowns.forEach(function (el) {
+      var endDate = new Date(el.getAttribute('data-end-date'));
+      if (isNaN(endDate.getTime())) return;
+
+      function update() {
+        var now  = new Date();
+        var diff = endDate - now;
+
+        if (diff <= 0) {
+          el.style.display = 'none';
+          return;
+        }
+
+        var days  = Math.floor(diff / (1000 * 60 * 60 * 24));
+        var hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+        var mins  = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+        var secs  = Math.floor((diff % (1000 * 60)) / 1000);
+
+        function pad(n) { return n < 10 ? '0' + n : '' + n; }
+
+        var dEl = el.querySelector('[data-unit="days"]');
+        var hEl = el.querySelector('[data-unit="hours"]');
+        var mEl = el.querySelector('[data-unit="mins"]');
+        var sEl = el.querySelector('[data-unit="secs"]');
+
+        if (dEl) dEl.textContent = pad(days);
+        if (hEl) hEl.textContent = pad(hours);
+        if (mEl) mEl.textContent = pad(mins);
+        if (sEl) sEl.textContent = pad(secs);
+      }
+
+      update();
+      setInterval(update, 1000);
+    });
+  }
+
+  // ── Init on DOMContentLoaded ─────────────────────────────────
+  function init() {
+    var sections = document.querySelectorAll('.amari-new-arrival');
+    sections.forEach(function (section) {
+      initSlider(section);
+      initCountdowns(section);
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+
+  // Shopify section reload in theme editor
+  document.addEventListener('shopify:section:load', function (e) {
+    var section = e.target.querySelector('.amari-new-arrival');
+    if (section) {
+      initSlider(section);
+      initCountdowns(section);
+    }
+  });
+})();
+{% endjavascript %}
+
+{% schema %}
+{
+  "name": "New Arrival Slider",
+  "tag": "section",
+  "class": "amari-new-arrival-wrapper",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Section Header"
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Section Heading",
+      "default": "NEW ARRIVAL"
+    },
+    {
+      "type": "text",
+      "id": "view_all_text",
+      "label": "View All Link Text",
+      "default": "VIEW ALL"
+    },
+    {
+      "type": "url",
+      "id": "view_all_url",
+      "label": "View All Link URL"
+    },
+    {
+      "type": "header",
+      "content": "Products"
+    },
+    {
+      "type": "collection",
+      "id": "collection",
+      "label": "Collection",
+      "info": "Products from this collection will populate the slider."
+    },
+    {
+      "type": "range",
+      "id": "products_limit",
+      "label": "Maximum products to show",
+      "min": 4,
+      "max": 20,
+      "step": 1,
+      "default": 8
+    },
+    {
+      "type": "header",
+      "content": "Badges & Tags"
+    },
+    {
+      "type": "paragraph",
+      "content": "Add the tag 'sale' to a product to show the SALE badge. Add 'best-seller' to show the BEST SELLER badge. Both tags can be applied together."
+    },
+    {
+      "type": "header",
+      "content": "Countdown Timer"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_countdown",
+      "label": "Show countdown timer",
+      "default": false,
+      "info": "Displays a live countdown on the 2nd product card."
+    },
+    {
+      "type": "text",
+      "id": "countdown_end_date",
+      "label": "Countdown End Date & Time",
+      "placeholder": "2025-12-31T23:59:59",
+      "info": "Use ISO 8601 format: YYYY-MM-DDTHH:MM:SS  (e.g. 2025-12-31T23:59:59)"
+    }
+  ],
+  "presets": [
+    {
+      "name": "New Arrival Slider"
+    }
+  ]
+}
+{% endschema %}
